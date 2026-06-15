@@ -1,0 +1,163 @@
+<div class="page">
+  <header class="topbar">
+    <button class="back-btn" (click)="voltar()">
+      <app-icon name="back" />
+      <span>Voltar</span>
+    </button>
+
+    <h1 class="title">
+      <app-icon name="delivery" />
+      {{ titulo }}
+    </h1>
+  </header>
+
+  <main class="container">
+    <div class="search-box">
+      <app-icon name="search" />
+      <input
+        type="text"
+        [(ngModel)]="busca"
+        placeholder="Pesquisar por pedido, cliente ou endereco..."
+      />
+    </div>
+
+    <section class="cards">
+      <div class="card stat-card">
+        <div class="stat-number blue">{{ pedidosDisponiveis().length }}</div>
+        <div class="stat-label">Pedidos Disponiveis</div>
+      </div>
+
+      <div class="card stat-card">
+        <div class="stat-number purple">{{ minhasEntregas().length }}</div>
+        <div class="stat-label">Em Rota</div>
+      </div>
+
+      <div class="card stat-card">
+        <div class="stat-number green">R$ {{ ganhosHoje().toFixed(2) }}</div>
+        <div class="stat-label">Ganhos Hoje</div>
+      </div>
+    </section>
+
+    <section class="tabs">
+      <button
+        class="tab"
+        [class.active]="abaAtiva === 'disponiveis'"
+        (click)="selecionarAba('disponiveis')"
+      >
+        Disponiveis
+      </button>
+
+      <button
+        class="tab"
+        [class.active]="abaAtiva === 'entregas'"
+        (click)="selecionarAba('entregas')"
+      >
+        Minhas Entregas
+      </button>
+
+      <button
+        class="tab"
+        [class.active]="abaAtiva === 'finalizadas'"
+        (click)="selecionarAba('finalizadas')"
+      >
+        Finalizadas
+      </button>
+    </section>
+
+    <section class="list-card">
+      <div *ngIf="orderState.isLoadingOrders()" class="ui-state ui-state--loading" role="status">
+        <div class="ui-spinner" aria-hidden="true"></div>
+        <h2 class="ui-state__title">Carregando entregas...</h2>
+        <p class="ui-state__text">Buscando pedidos prontos para entrega.</p>
+      </div>
+
+      <div
+        *ngIf="orderState.ordersLoadError() && !orderState.isLoadingOrders()"
+        class="ui-state ui-state--error"
+        role="alert"
+      >
+        <div class="ui-state__icon" aria-hidden="true">
+          <app-icon name="alert" />
+        </div>
+        <h2 class="ui-state__title">Erro ao carregar pedidos</h2>
+        <p class="ui-state__text">{{ orderState.ordersLoadError() }}</p>
+        <button type="button" class="action-btn" (click)="retryLoadOrders()">Tentar novamente</button>
+      </div>
+
+      <ng-container *ngIf="!orderState.isLoadingOrders() && !orderState.ordersLoadError()">
+        <ng-container *ngIf="abaAtiva === 'disponiveis'">
+          <div *ngIf="pedidosDisponiveis().length === 0" class="ui-state">
+            <div class="ui-state__icon" aria-hidden="true">
+              <app-icon name="delivery" />
+            </div>
+            <h2 class="ui-state__title">Nenhum pedido disponivel</h2>
+            <p class="ui-state__text">
+              Quando a cozinha finalizar um pedido, ele aparecera aqui para aceite.
+            </p>
+          </div>
+
+          <div *ngFor="let pedido of pedidosDisponiveis(); trackBy: trackByPedido" class="pedido-item">
+            <div class="pedido-info">
+              <h3>Pedido #{{ pedido.code }}</h3>
+              <p><strong>Cliente:</strong> {{ pedido.customerName }}</p>
+              <p><strong>Endereco:</strong> {{ pedido.address }}</p>
+              <p><strong>Valor:</strong> R$ {{ pedido.total.toFixed(2) }}</p>
+            </div>
+
+            <button class="action-btn" (click)="aceitarPedido(pedido.code)">Aceitar</button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="abaAtiva === 'entregas'">
+          <div *ngIf="minhasEntregas().length === 0" class="ui-state">
+            <div class="ui-state__icon" aria-hidden="true">
+              <app-icon name="delivery" />
+            </div>
+            <h2 class="ui-state__title">Nenhuma entrega em rota</h2>
+            <p class="ui-state__text">Aceite um pedido disponivel para iniciar a entrega.</p>
+          </div>
+
+          <div *ngFor="let pedido of minhasEntregas(); trackBy: trackByPedido" class="pedido-item">
+            <div class="pedido-info">
+              <h3>Pedido #{{ pedido.code }}</h3>
+              <p><strong>Cliente:</strong> {{ pedido.customerName }}</p>
+              <p><strong>Endereco:</strong> {{ pedido.address }}</p>
+              <p><strong>Valor:</strong> R$ {{ pedido.total.toFixed(2) }}</p>
+            </div>
+
+            <button class="action-btn finish" (click)="finalizarPedido(pedido.code)">
+              Finalizar
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="abaAtiva === 'finalizadas'">
+          <div *ngIf="finalizadas().length === 0" class="ui-state">
+            <div class="ui-state__icon" aria-hidden="true">
+              <app-icon name="check" />
+            </div>
+            <h2 class="ui-state__title">Nenhuma entrega finalizada</h2>
+            <p class="ui-state__text">Suas entregas concluidas aparecerao nesta aba.</p>
+          </div>
+
+          <div
+            *ngFor="let pedido of finalizadas(); trackBy: trackByPedido"
+            class="pedido-item finalizado"
+          >
+            <div class="pedido-info">
+              <h3>Pedido #{{ pedido.code }}</h3>
+              <p><strong>Cliente:</strong> {{ pedido.customerName }}</p>
+              <p><strong>Endereco:</strong> {{ pedido.address }}</p>
+              <p><strong>Valor:</strong> R$ {{ pedido.total.toFixed(2) }}</p>
+            </div>
+
+            <span class="badge">
+              <app-icon name="check" />
+              Concluido
+            </span>
+          </div>
+        </ng-container>
+      </ng-container>
+    </section>
+  </main>
+</div>

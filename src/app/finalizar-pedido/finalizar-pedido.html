@@ -1,0 +1,116 @@
+<main class="checkout">
+  <div class="checkout__container">
+    <button type="button" class="checkout__back" (click)="backToCart()">
+      <app-icon name="back" />
+      <span>Voltar ao Carrinho</span>
+    </button>
+
+    <section class="checkout__card" *ngIf="items().length; else emptyOrder">
+      <h1 class="checkout__title">Finalizar Pedido</h1>
+
+      <div class="summary">
+        <h2 class="summary__title">Resumo do Pedido</h2>
+
+        <ul class="summary__list">
+          <li class="summary__item" *ngFor="let item of items(); trackBy: trackByItem">
+            <span>{{ item.quantity }}x {{ item.name }}</span>
+            <strong>{{
+              item.price * item.quantity | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR'
+            }}</strong>
+          </li>
+        </ul>
+
+        <div class="summary__total">
+          <strong>Total</strong>
+          <strong>{{ total() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</strong>
+        </div>
+      </div>
+
+      <form class="form" [formGroup]="checkoutForm" (ngSubmit)="confirmOrder()">
+        <label class="field">
+          <span>Nome Completo</span>
+          <input type="text" formControlName="fullName" placeholder="Seu nome" />
+          <p class="ui-field-error" *ngIf="hasError('fullName')">Informe seu nome completo.</p>
+        </label>
+
+        <label class="field">
+          <span>Endereco de Entrega</span>
+          <input type="text" formControlName="address" placeholder="Rua, numero, complemento" />
+          <p class="ui-field-error" *ngIf="hasError('address')">Informe um endereco valido.</p>
+        </label>
+
+        <label class="field">
+          <span>Telefone</span>
+          <input
+            type="tel"
+            formControlName="phone"
+            placeholder="11987654321"
+            inputmode="numeric"
+            autocomplete="tel-national"
+            maxlength="11"
+            pattern="[0-9]*"
+            (input)="onPhoneInput($event)"
+          />
+          <p class="ui-field-error" *ngIf="hasError('phone')">Informe um telefone valido.</p>
+        </label>
+
+        <div class="payment">
+          <p class="payment__label">Forma de Pagamento</p>
+          <div class="payment__options">
+            <button
+              type="button"
+              class="payment__option"
+              [class.is-active]="checkoutForm.value.paymentMethod === 'pix'"
+              (click)="selectPayment('pix')"
+            >
+              <span class="payment__icon">PIX</span>
+              <span>PIX</span>
+            </button>
+
+            <button
+              type="button"
+              class="payment__option"
+              [class.is-active]="checkoutForm.value.paymentMethod === 'cartao'"
+              (click)="selectPayment('cartao')"
+            >
+              <span class="payment__icon">CARD</span>
+              <span>Cartao</span>
+            </button>
+
+            <button
+              type="button"
+              class="payment__option"
+              [class.is-active]="checkoutForm.value.paymentMethod === 'dinheiro'"
+              (click)="selectPayment('dinheiro')"
+            >
+              <span class="payment__icon">$</span>
+              <span>Dinheiro</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="ui-alert ui-alert--error" *ngIf="submitError()" role="alert">
+          {{ submitError() }}
+        </p>
+
+        <button class="confirm" type="submit" [disabled]="isSubmitting()">
+          <span class="ui-spinner confirm__spinner" *ngIf="isSubmitting()" aria-hidden="true"></span>
+          <span>{{ isSubmitting() ? 'Processando...' : 'Pagar - ' + (total() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR') }}</span>
+        </button>
+      </form>
+    </section>
+
+    <ng-template #emptyOrder>
+      <section class="checkout__card checkout__card--empty">
+        <div class="ui-state">
+          <div class="ui-state__icon" aria-hidden="true">
+            <app-icon name="cart" />
+          </div>
+          <h1 class="ui-state__title">Carrinho vazio</h1>
+          <p class="ui-state__text">Adicione produtos no cardapio antes de finalizar o pedido.</p>
+          <button type="button" class="confirm" (click)="backToCart()">Voltar para o Cardapio</button>
+        </div>
+      </section>
+    </ng-template>
+  </div>
+</main>
